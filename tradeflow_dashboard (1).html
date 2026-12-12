@@ -286,12 +286,12 @@
   #calendarPage .calendar-day.loss{background:transparent;border:2px solid rgba(226,70,52,.75)}
   #calendarPage .calendar-day:hover{background:transparent;box-shadow:none}
   #calendarPage .calendar-day.selected,#calendarPage .calendar-day.today{background:transparent}
-  .filter-sticky-sentinel{height:1px;pointer-events:none}
-  .filter-bar.glass{width:100%;interpolate-size:allow-keywords;background:radial-gradient(125% 180% at 12% -32%,rgba(255,255,255,.22),transparent 50%),radial-gradient(90% 160% at 100% 120%,rgba(56,217,155,.14),transparent 60%),linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 36%,rgba(8,11,15,.58));backdrop-filter:blur(36px) saturate(175%) contrast(1.08);-webkit-backdrop-filter:blur(36px) saturate(175%) contrast(1.08);border-color:rgba(255,255,255,.22);box-shadow:0 30px 75px rgba(0,0,0,.5),0 6px 26px rgba(42,73,96,.16),inset 0 1px 0 rgba(255,255,255,.34),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 32px rgba(170,200,255,.07);transition:width .46s cubic-bezier(.22,1,.36,1),max-width .4s cubic-bezier(.22,1,.36,1),margin .4s cubic-bezier(.22,1,.36,1),padding .38s cubic-bezier(.22,1,.36,1),gap .38s cubic-bezier(.22,1,.36,1),border-radius .46s cubic-bezier(.22,1,.36,1),box-shadow .38s ease,background .38s ease}
+  .filter-sticky-sentinel,.filter-sticky-exit-sentinel{height:1px;pointer-events:none}
+  .filter-bar.glass{width:100%;margin-left:auto;margin-right:auto;interpolate-size:allow-keywords;background:radial-gradient(125% 180% at 12% -32%,rgba(255,255,255,.22),transparent 50%),radial-gradient(90% 160% at 100% 120%,rgba(56,217,155,.14),transparent 60%),linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 36%,rgba(8,11,15,.58));backdrop-filter:blur(36px) saturate(175%) contrast(1.08);-webkit-backdrop-filter:blur(36px) saturate(175%) contrast(1.08);border-color:rgba(255,255,255,.22);box-shadow:0 30px 75px rgba(0,0,0,.5),0 6px 26px rgba(42,73,96,.16),inset 0 1px 0 rgba(255,255,255,.34),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 32px rgba(170,200,255,.07);transition:width .48s cubic-bezier(.16,1,.3,1),max-width .48s cubic-bezier(.16,1,.3,1),padding .42s cubic-bezier(.16,1,.3,1),gap .42s cubic-bezier(.16,1,.3,1),border-radius .48s cubic-bezier(.16,1,.3,1),box-shadow .38s ease,background .38s ease}
   .filter-bar.glass::before{background:linear-gradient(116deg,rgba(255,255,255,.24),rgba(255,255,255,.04) 20%,transparent 45%),linear-gradient(300deg,rgba(255,255,255,.08),transparent 26%);opacity:.9}
   .filter-bar.glass::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);background:radial-gradient(820px circle at 50% 0%,rgba(255,255,255,.075),transparent 52%)}
   .multi-filter-compact{display:none}
-  .filter-bar.compact{width:max-content;max-width:100%;margin-left:auto;margin-right:auto;flex-wrap:nowrap;gap:7px;padding:7px 9px;border-radius:999px}
+  .filter-bar.compact{width:max-content;max-width:100%;flex-wrap:nowrap;gap:7px;padding:7px 9px;border-radius:999px}
   .filter-bar.compact.glass{background:radial-gradient(110% 170% at 12% -40%,rgba(255,255,255,.18),transparent 52%),radial-gradient(85% 160% at 100% 120%,rgba(56,217,155,.08),transparent 58%),linear-gradient(145deg,rgba(15,19,27,.985),rgba(10,16,22,.98) 50%,rgba(5,18,17,.985));backdrop-filter:blur(40px) saturate(175%) contrast(1.08);-webkit-backdrop-filter:blur(40px) saturate(175%) contrast(1.08);box-shadow:0 22px 58px rgba(0,0,0,.58),0 5px 22px rgba(42,73,96,.14),inset 0 1px 0 rgba(255,255,255,.34),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 28px rgba(170,200,255,.07)}
   .filter-bar.compact .filter-label,.filter-bar.compact .active-pill,.filter-bar.compact .timezone-pill,.filter-bar.compact #resetBtn{display:none}
   .filter-bar.compact .multi-filter{flex:0 1 max-content;min-width:78px;max-width:240px}
@@ -404,6 +404,7 @@
     <span class="timezone-pill" id="timezonePill">Asia/Kolkata · UTC+05:30</span>
     <button id="resetBtn">Reset filters ↺</button>
   </div>
+  <div class="filter-sticky-exit-sentinel" aria-hidden="true"></div>
 
   <section>
     <div class="section-head">
@@ -555,9 +556,20 @@ const SAMPLE_TRADES = [];
 const DOW_ORDER = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const TIMEZONE_LABELS=Object.fromEntries([...document.getElementById('dataTimezone').options].map(option=>[option.value,option.textContent]));
 const DATE_FORMATS=['DMY','MDY','YMD'];
-const stickyFilterBar=document.querySelector('.filter-bar'),filterStickySentinel=document.querySelector('.filter-sticky-sentinel');
-const stickyFilterObserver=stickyFilterBar&&filterStickySentinel&&'IntersectionObserver'in window?new IntersectionObserver(([entry])=>stickyFilterBar.classList.toggle('compact',!entry.isIntersecting),{rootMargin:'16px 0px 0px 0px'}):null;
-if(stickyFilterObserver)stickyFilterObserver.observe(filterStickySentinel);
+const stickyFilterBar=document.querySelector('.filter-bar'),filterStickySentinel=document.querySelector('.filter-sticky-sentinel'),filterStickyExitSentinel=document.querySelector('.filter-sticky-exit-sentinel');
+let stickyFilterFrame=0;
+function syncStickyFilterState(){
+  stickyFilterFrame=0;
+  if(!stickyFilterBar||!filterStickySentinel||!filterStickyExitSentinel)return;
+  if(!stickyFilterBar.getClientRects().length){stickyFilterBar.classList.remove('compact');return;}
+  const entering=filterStickySentinel.getBoundingClientRect(),leaving=filterStickyExitSentinel.getBoundingClientRect(),isCompact=stickyFilterBar.classList.contains('compact');
+  const shouldCompact=isCompact?entering.top<12:leaving.bottom<=0;
+  if(shouldCompact!==isCompact)stickyFilterBar.classList.toggle('compact',shouldCompact);
+}
+function scheduleStickyFilterSync(){if(!stickyFilterFrame)stickyFilterFrame=requestAnimationFrame(syncStickyFilterState);}
+window.addEventListener('scroll',scheduleStickyFilterSync,{passive:true});
+window.addEventListener('resize',scheduleStickyFilterSync,{passive:true});
+scheduleStickyFilterSync();
 let JOURNAL_TIMEZONE='Asia/Kolkata';
 try{const saved=localStorage.getItem('onpoint-data-timezone');if(TIMEZONE_LABELS[saved])JOURNAL_TIMEZONE=saved;}catch(_error){}
 let JOURNAL_DATE_FORMAT='DMY';
@@ -763,6 +775,7 @@ function activatePage(pageId){
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===pageId));
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===pageId));
   window.scrollTo({top:0,behavior:'smooth'});
+  scheduleStickyFilterSync();
   if(pageId==='dashboardPage')requestAnimationFrame(update);if(pageId==='calendarPage')requestAnimationFrame(renderCalendarPage);if(pageId==='dataPage')renderTradeTable();
 }
 function renderTradeTable(){

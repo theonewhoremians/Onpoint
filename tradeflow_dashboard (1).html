@@ -286,6 +286,22 @@
   #calendarPage .calendar-day.loss{background:transparent;border:2px solid rgba(226,70,52,.75)}
   #calendarPage .calendar-day:hover{background:transparent;box-shadow:none}
   #calendarPage .calendar-day.selected,#calendarPage .calendar-day.today{background:transparent}
+  .filter-sticky-sentinel{height:1px;pointer-events:none}
+  .filter-bar.glass{background:radial-gradient(125% 180% at 12% -32%,rgba(255,255,255,.22),transparent 50%),radial-gradient(90% 160% at 100% 120%,rgba(56,217,155,.14),transparent 60%),linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 36%,rgba(8,11,15,.58));backdrop-filter:blur(36px) saturate(175%) contrast(1.08);-webkit-backdrop-filter:blur(36px) saturate(175%) contrast(1.08);border-color:rgba(255,255,255,.22);box-shadow:0 30px 75px rgba(0,0,0,.5),0 6px 26px rgba(42,73,96,.16),inset 0 1px 0 rgba(255,255,255,.34),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 32px rgba(170,200,255,.07);transition:padding .22s ease,gap .22s ease,border-radius .22s ease,box-shadow .22s ease,background .22s ease}
+  .filter-bar.glass::before{background:linear-gradient(116deg,rgba(255,255,255,.24),rgba(255,255,255,.04) 20%,transparent 45%),linear-gradient(300deg,rgba(255,255,255,.08),transparent 26%);opacity:.9}
+  .filter-bar.glass::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);background:radial-gradient(820px circle at 50% 0%,rgba(255,255,255,.075),transparent 52%)}
+  .multi-filter-compact{display:none}
+  .filter-bar.compact{flex-wrap:nowrap;gap:8px;padding:9px 14px;border-radius:18px}
+  .filter-bar.compact.glass{background:radial-gradient(110% 170% at 12% -40%,rgba(255,255,255,.2),transparent 52%),radial-gradient(85% 160% at 100% 120%,rgba(56,217,155,.1),transparent 58%),linear-gradient(145deg,rgba(15,19,27,.96),rgba(10,16,22,.95) 50%,rgba(5,18,17,.96));backdrop-filter:blur(32px) saturate(165%) contrast(1.08);-webkit-backdrop-filter:blur(32px) saturate(165%) contrast(1.08);box-shadow:0 24px 64px rgba(0,0,0,.56),0 5px 22px rgba(42,73,96,.15),inset 0 1px 0 rgba(255,255,255,.33),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 28px rgba(170,200,255,.065)}
+  .filter-bar.compact .filter-label,.filter-bar.compact .active-pill,.filter-bar.compact .timezone-pill,.filter-bar.compact #resetBtn{display:none}
+  .filter-bar.compact .multi-filter{flex:1 1 0;min-width:0}
+  .filter-bar.compact .multi-filter-trigger{min-width:0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.075);font-size:10px}
+  .filter-bar.compact .multi-filter-summary{display:none}
+  .filter-bar.compact .multi-filter-compact{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .filter-bar.compact .multi-filter-chevron{flex:none;font-size:11px}
+  .filter-bar.compact .multi-filter-menu{max-height:min(280px,calc(100vh - 86px))}
+  @media(max-width:560px){.filter-bar.compact{gap:6px;padding:8px 9px}.filter-bar.compact .multi-filter-trigger{gap:5px;padding:7px 8px;font-size:9px}.filter-bar.compact .multi-filter-chevron{font-size:10px}}
+  @media(prefers-reduced-motion:reduce){.filter-bar.glass{transition:none}}
 </style>
 </head>
 <body>
@@ -378,6 +394,7 @@
     </div>
   </div>
 
+  <div class="filter-sticky-sentinel" aria-hidden="true"></div>
   <div class="filter-bar glass">
     <span class="filter-label">Filter</span>
     <div class="multi-filter" id="fInstrument" data-filter="instrument"></div>
@@ -538,6 +555,9 @@ const SAMPLE_TRADES = [];
 const DOW_ORDER = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const TIMEZONE_LABELS=Object.fromEntries([...document.getElementById('dataTimezone').options].map(option=>[option.value,option.textContent]));
 const DATE_FORMATS=['DMY','MDY','YMD'];
+const stickyFilterBar=document.querySelector('.filter-bar'),filterStickySentinel=document.querySelector('.filter-sticky-sentinel');
+const stickyFilterObserver=stickyFilterBar&&filterStickySentinel&&'IntersectionObserver'in window?new IntersectionObserver(([entry])=>stickyFilterBar.classList.toggle('compact',!entry.isIntersecting),{rootMargin:'16px 0px 0px 0px'}):null;
+if(stickyFilterObserver)stickyFilterObserver.observe(filterStickySentinel);
 let JOURNAL_TIMEZONE='Asia/Kolkata';
 try{const saved=localStorage.getItem('onpoint-data-timezone');if(TIMEZONE_LABELS[saved])JOURNAL_TIMEZONE=saved;}catch(_error){}
 let JOURNAL_DATE_FORMAT='DMY';
@@ -788,16 +808,16 @@ function closeFilterMenus(exceptId=''){
 }
 function syncMultiFilter(id){
   const state=FILTER_STATE[id],root=document.getElementById(id);if(!state||!root)return;
-  const count=state.selected.size,trigger=root.querySelector('.multi-filter-trigger'),label=root.querySelector('.multi-filter-summary');
-  root.classList.toggle('active',count>0);if(label)label.textContent=count===0?`${state.label}: All`:count===1?`${state.label}: ${[...state.selected][0]}`:`${state.label}: ${count} selected`;
-  if(trigger)trigger.title=count?[...state.selected].join(', '):`${state.label}: All`;
+  const count=state.selected.size,trigger=root.querySelector('.multi-filter-trigger'),label=root.querySelector('.multi-filter-summary'),compactLabel=root.querySelector('.multi-filter-compact'),selection=count===0?'All':count===1?[...state.selected][0]:`${count} selected`;
+  root.classList.toggle('active',count>0);if(label)label.textContent=`${state.label}: ${selection}`;if(compactLabel)compactLabel.textContent=selection;
+  if(trigger){trigger.title=count?[...state.selected].join(', '):`${state.label}: All`;trigger.setAttribute('aria-label',`${state.label}: ${selection}`);}
   root.querySelectorAll('.multi-filter-option[data-value]').forEach(option=>{const selected=state.selected.has(option.dataset.value);option.classList.toggle('selected',selected);option.setAttribute('aria-selected',String(selected));option.querySelector('.multi-filter-check').textContent=selected?'✓':'';});
   const all=root.querySelector('.multi-filter-option[data-all]'),allSelected=count===0;if(all){all.classList.toggle('selected',allSelected);all.setAttribute('aria-selected',String(allSelected));all.querySelector('.multi-filter-check').textContent=allSelected?'✓':'';}
 }
 function populateSelect(id, values, label){
   const root=document.getElementById(id),state=FILTER_STATE[id];if(!root||!state)return;
   state.label=label;state.values=values.map(value=>plainText(value));state.selected.clear();
-  root.innerHTML=`<button class="multi-filter-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="multi-filter-summary"></span><span class="multi-filter-chevron">⌄</span></button><div class="multi-filter-menu" role="listbox" aria-label="${label}" aria-multiselectable="true"></div>`;
+  root.innerHTML=`<button class="multi-filter-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="multi-filter-summary"></span><span class="multi-filter-compact" aria-hidden="true"></span><span class="multi-filter-chevron">⌄</span></button><div class="multi-filter-menu" role="listbox" aria-label="${label}" aria-multiselectable="true"></div>`;
   const menu=root.querySelector('.multi-filter-menu');
   const makeOption=(text,value,isAll=false)=>{const option=document.createElement('button');option.type='button';option.className='multi-filter-option';option.setAttribute('role','option');option.innerHTML=`<span class="multi-filter-check"></span><span>${plainText(text)}</span>`;if(isAll)option.dataset.all='true';else option.dataset.value=value;option.addEventListener('click',event=>{event.stopPropagation();if(isAll)state.selected.clear();else if(state.selected.has(value))state.selected.delete(value);else state.selected.add(value);syncMultiFilter(id);update();});menu.appendChild(option);};
   makeOption(`All ${label.toLowerCase()}s`,'',true);state.values.forEach(value=>makeOption(value,value));
@@ -1021,7 +1041,7 @@ function renderDetailBar(canvasId,entries,metric,{countColor='#DEA842',dynamic=f
   const canvas=document.getElementById(canvasId);if(dynamic)canvas.parentElement.style.height=`${Math.max(canvas.parentElement.classList.contains('tall')?380:300,entries.length*34+74)}px`;
   const isMoney=metric==='pnl',values=entries.map(entry=>entry[metric]),colors=isMoney?values.map(value=>value>=0?'rgba(56,217,155,.88)':'rgba(240,91,82,.9)'):values.map(()=>countColor);
   detailChartInsts[canvasId]=new Chart(canvas.getContext('2d'),{
-    type:'bar',plugins:isMoney?[zeroLinePlugin]:[],data:{labels:entries.map(entry=>entry.label),datasets:[{data:values,backgroundColor:colors,borderColor:colors,borderWidth:0,borderRadius:4,borderSkipped:false,barPercentage:.66,categoryPercentage:.7,entryCounts:entries.map(entry=>entry.count),realizedCounts:entries.map(entry=>entry.realized)}]},
+    type:'bar',plugins:isMoney?[zeroLinePlugin]:[],data:{labels:entries.map(entry=>entry.label),datasets:[{data:values,backgroundColor:colors,borderColor:colors,borderWidth:0,borderRadius:4.6,borderSkipped:false,barPercentage:.66,categoryPercentage:.7,entryCounts:entries.map(entry=>entry.count),realizedCounts:entries.map(entry=>entry.realized)}]},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:440,easing:'easeOutQuart'},plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,11,11,.94)',borderColor:'rgba(255,255,255,.14)',borderWidth:1,titleColor:'#F3F4F7',bodyColor:'#C9CED7',padding:10,cornerRadius:10,callbacks:{label:context=>isMoney?`${fmtMoney(context.parsed.x)} net P&L · ${context.dataset.realizedCounts[context.dataIndex]} realized`:`${context.parsed.x} trade${context.parsed.x===1?'':'s'}`}}},scales:{x:{ticks:{color:'#8F98A7',font:{family:'JetBrains Mono',size:9},callback:value=>isMoney?moneyTick(value):value,precision:0},grid:{color:'rgba(255,255,255,.065)',drawTicks:false},border:{display:false}},y:{ticks:{color:'#C6CBD4',font:{family:'Inter',size:10,weight:'500'},autoSkip:false},grid:{display:false},border:{display:false}}}}
   });
 }
